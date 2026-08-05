@@ -1,6 +1,6 @@
 from models.ticket import TicketPriority
 
-SLA_RESPONSE_TIMES: dict[str, int] = {
+SLA_RESPONSE_TIMES: dict[TicketPriority, int] = {
     TicketPriority.CRITICAL: 15,
     TicketPriority.HIGH: 60,
     TicketPriority.MEDIUM: 240,

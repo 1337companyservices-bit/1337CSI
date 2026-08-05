@@ -23,10 +23,11 @@ CATEGORY_KEYWORDS: dict[TicketCategory, list[str]] = {
         "vlan", "vpn", "proxy", "bandwidth", "outage", "down",
     ],
     TicketCategory.HARDWARE_ASSETS: [
-        "laptop", "monitor", "keyboard", "mouse", "dock", "docking station",
-        "printer", "scanner", "headset", "webcam", "phone", "cable",
-        "charger", "replacement", "broken", "damaged", "new equipment",
-        "asset", "inventory", "warranty",
+        "laptop", "new laptop", "macbook", "imac", "desktop", "workstation",
+        "tablet", "ipad", "monitor", "keyboard", "mouse", "dock",
+        "docking station", "printer", "scanner", "headset", "webcam", "phone",
+        "cable", "charger", "replacement", "broken", "damaged",
+        "new equipment", "asset", "inventory", "warranty",
     ],
     TicketCategory.SECURITY_INCIDENT: [
         "phishing", "malware", "virus", "ransomware", "breach", "suspicious",
@@ -90,13 +91,24 @@ class TriageAgent(BaseAgent):
 
     def _classify_category(self, ticket: Ticket) -> TicketCategory:
         text = f"{ticket.subject} {ticket.description}".lower()
-        scores: dict[TicketCategory, int] = {}
-        for category, keywords in CATEGORY_KEYWORDS.items():
-            scores[category] = sum(1 for kw in keywords if kw in text)
-        best = max(scores, key=scores.get)
-        if scores[best] == 0:
+        matches: dict[TicketCategory, list[str]] = {
+            category: [kw for kw in keywords if kw in text]
+            for category, keywords in CATEGORY_KEYWORDS.items()
+        }
+        best_count = max(len(kws) for kws in matches.values())
+        if best_count == 0:
             return self._llm_classify_category(ticket)
-        return best
+
+        tied = [cat for cat, kws in matches.items() if len(kws) == best_count]
+        if len(tied) == 1:
+            return tied[0]
+
+        # Tie: prefer the category with more matched-keyword evidence
+        # (longer keywords are more specific), then ask the LLM to decide.
+        by_evidence = sorted(tied, key=lambda cat: sum(len(kw) for kw in matches[cat]), reverse=True)
+        if sum(len(kw) for kw in matches[by_evidence[0]]) > sum(len(kw) for kw in matches[by_evidence[1]]):
+            return by_evidence[0]
+        return self._llm_classify_category(ticket, candidates=tied) or by_evidence[0]
 
     def _classify_priority(self, ticket: Ticket) -> TicketPriority:
         text = f"{ticket.subject} {ticket.description}".lower()
@@ -105,19 +117,24 @@ class TriageAgent(BaseAgent):
                 return priority
         return TicketPriority.MEDIUM
 
-    def _llm_classify_category(self, ticket: Ticket) -> TicketCategory:
+    def _llm_classify_category(
+        self, ticket: Ticket, candidates: list[TicketCategory] | None = None
+    ) -> TicketCategory | None:
+        options = candidates or [c for c in TicketCategory if c != TicketCategory.UNKNOWN]
         prompt = (
             f"Classify this IT support request into exactly one category.\n\n"
             f"Subject: {ticket.subject}\n"
             f"Description: {ticket.description}\n\n"
-            f"Categories: {', '.join(c.value for c in TicketCategory if c != TicketCategory.UNKNOWN)}\n\n"
+            f"Categories: {', '.join(c.value for c in options)}\n\n"
             f"Respond with ONLY the category name, nothing else."
         )
         try:
             result = self._call_llm(prompt, max_tokens=50).strip().lower()
-            for cat in TicketCategory:
+            for cat in options:
                 if cat.value in result:
                     return cat
         except Exception as e:
             self.log.warning(f"LLM classification failed: {e}")
-        return TicketCategory.SOFTWARE_SUPPORT
+        # Only the no-keyword-match path needs a hard default; tie-breaking
+        # callers have their own deterministic fallback.
+        return None if candidates else TicketCategory.SOFTWARE_SUPPORT
