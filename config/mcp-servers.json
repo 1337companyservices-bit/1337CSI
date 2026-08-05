@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "1337csi": {
+      "command": "node",
+      "args": ["dist/index.js"],
+      "cwd": ".",
+      "env": {}
+    }
+  }
+}
