@@ -3,8 +3,9 @@ import { z } from "zod";
 import { writeFile, readFile, mkdir } from "fs/promises";
 import { join } from "path";
 import { existsSync } from "fs";
+import { homedir } from "os";
 
-const DATA_DIR = join(process.env.HOME || "/tmp", ".1337csi", "data");
+const DATA_DIR = join(homedir(), ".1337csi", "data");
 
 async function ensureDir(dir: string) {
   if (!existsSync(dir)) {

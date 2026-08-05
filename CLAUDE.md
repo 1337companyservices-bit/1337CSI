@@ -21,17 +21,34 @@ npm run typecheck # Type checking only
 - `src/resources/index.ts` — Server info and health check resources
 
 ## MCP Integration
-Add to Claude Code settings:
+
+Build first (`npm install && npm run build`), then register the server with an
+**absolute path** — Claude Desktop launches MCP servers from an arbitrary
+working directory (and ignores any `cwd` field), so a relative
+`dist/index.js` fails with `MODULE_NOT_FOUND` and the server shows as
+disconnected.
+
+**Claude Desktop** (`claude_desktop_config.json` — macOS:
+`~/Library/Application Support/Claude/`, Windows: `%APPDATA%\Claude\`):
 ```json
 {
   "mcpServers": {
     "1337csi": {
       "command": "node",
-      "args": ["dist/index.js"]
+      "args": ["/ABSOLUTE/PATH/TO/1337CSI/dist/index.js"]
     }
   }
 }
 ```
+
+**Claude Code**:
+```bash
+claude mcp add 1337csi -- node /ABSOLUTE/PATH/TO/1337CSI/dist/index.js
+```
+
+A ready-to-edit template lives at `config/mcp-servers.json`. After changing
+the config, fully restart Claude Desktop (quit from the tray/menu bar, not
+just close the window).
 
 ## Tool Categories
 | Category | Tools | Purpose |

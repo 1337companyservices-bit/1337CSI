@@ -3,9 +3,11 @@ import { z } from "zod";
 import { writeFile, readFile, mkdir } from "fs/promises";
 import { join } from "path";
 import { existsSync } from "fs";
+import { homedir } from "os";
 
-const NOTIFICATIONS_DIR = join(process.env.HOME || "/tmp", ".1337csi", "notifications");
-const SUBSCRIPTIONS_FILE = join(process.env.HOME || "/tmp", ".1337csi", "subscriptions.json");
+const BASE_DIR = join(homedir(), ".1337csi");
+const NOTIFICATIONS_DIR = join(BASE_DIR, "notifications");
+const SUBSCRIPTIONS_FILE = join(BASE_DIR, "subscriptions.json");
 
 interface Notification {
   id: string;
@@ -46,14 +48,14 @@ async function saveNotifications(notifications: Notification[]) {
 }
 
 async function loadSubscriptions(): Promise<Subscription[]> {
-  await ensureDir(join(process.env.HOME || "/tmp", ".1337csi"));
+  await ensureDir(BASE_DIR);
   if (!existsSync(SUBSCRIPTIONS_FILE)) return [];
   const data = await readFile(SUBSCRIPTIONS_FILE, "utf-8");
   return JSON.parse(data);
 }
 
 async function saveSubscriptions(subscriptions: Subscription[]) {
-  await ensureDir(join(process.env.HOME || "/tmp", ".1337csi"));
+  await ensureDir(BASE_DIR);
   await writeFile(SUBSCRIPTIONS_FILE, JSON.stringify(subscriptions, null, 2));
 }
 
