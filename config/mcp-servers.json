@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "1337csi": {
+      "command": "node",
+      "args": ["/ABSOLUTE/PATH/TO/1337CSI/dist/index.js"]
+    }
+  }
+}
