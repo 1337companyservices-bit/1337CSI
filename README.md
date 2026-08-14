@@ -23,17 +23,28 @@ npm run typecheck # Type checking only
 
 ## MCP Integration
 
-Add to Claude Code settings:
+Add to Claude Code settings, using an **absolute path** to `dist/index.js`
+(see `CLAUDE.md` for why a relative path fails when Claude Desktop/Cowork
+launches the server):
 
 ```json
 {
   "mcpServers": {
     "1337csi": {
       "command": "node",
-      "args": ["dist/index.js"]
+      "args": ["/ABSOLUTE/PATH/TO/1337CSI/dist/index.js"]
     }
   }
 }
+```
+
+### Windows
+
+Run the installer, which builds the server and registers it with Claude
+Desktop and, if present, the Claude Code CLI:
+
+```powershell
+npm run install:windows
 ```
 
 ## Tool Categories

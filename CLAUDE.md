@@ -50,6 +50,24 @@ A ready-to-edit template lives at `config/mcp-servers.json`. After changing
 the config, fully restart Claude Desktop (quit from the tray/menu bar, not
 just close the window).
 
+### Windows install (for Cowork)
+
+On Windows, `scripts/install-windows.ps1` automates the steps above: it runs
+`npm install && npm run build`, then writes the `1337csi` entry (with an
+absolute path to `dist\index.js` and the resolved `node.exe` path) into
+`%APPDATA%\Claude\claude_desktop_config.json`, and also registers the server
+with the Claude Code CLI via `claude mcp add` if `claude` is on `PATH`.
+
+```powershell
+npm run install:windows
+# or directly:
+powershell -ExecutionPolicy Bypass -File scripts/install-windows.ps1
+```
+
+Re-run it any time the repo moves or after pulling changes that touch
+`dist/`; it's safe to run repeatedly (it overwrites the existing `1337csi`
+entry rather than duplicating it). Restart Claude Desktop afterward.
+
 ## Tool Categories
 | Category | Tools | Purpose |
 |---|---|---|
